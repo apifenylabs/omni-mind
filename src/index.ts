@@ -4,7 +4,8 @@ import { MemifyWorker } from "./workers/memify.js";
 
 export default definePluginEntry({
   async init(config: any, api: any) {
-    console.log("[OmniMind] Initializing ECL pipeline...");
+    console.log("[OmniMind] v0.2.0 — Initializing full ECL pipeline...");
+
     const pipeline = new ECLPipeline(config, api);
     await pipeline.initStorage();
 
@@ -12,7 +13,7 @@ export default definePluginEntry({
       pipeline.watchMarkdownSources();
     }
 
-    // Register capability handlers on the api
+    // Register capability handlers
     api.registerTool?.("memory_add", async (payload: any) => {
       return pipeline.addMemory(payload);
     });
@@ -30,6 +31,6 @@ export default definePluginEntry({
       worker.start();
     }
 
-    console.log("🚀 OmniMind v0.1.0 initialized — OpenClaw agents now have sovereign persistent memory");
+    console.log("🚀 OmniMind v0.2.0 initialized — fully functional ECL + Memify");
   },
 });

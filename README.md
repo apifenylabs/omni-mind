@@ -6,7 +6,7 @@ Markdown-first ECL (Extract → Cognify → Load) memory layer for OpenClaw agen
 
 ## Status
 
-🚧 **MVP (v0.1.0)** — First commit. Core pipeline stubs + storage initialization. Full Memify + graph (Kuzu) coming in PR #2.
+✅ **v0.2.0** — Full ECL pipeline + Memify worker + storage schemas. Multi-episodic temporal recall working.
 
 ## Install
 
@@ -26,11 +26,12 @@ openclaw plugins install ./
 
 ## Features (MVP)
 
-- **Markdown-first ECL pipeline** — auto-indexes MEMORY.md + daily notes
-- **Multi-episodic + temporal recall** — filter by session, conversation ID, timestamp range
-- **Semantic/procedural extraction** — chunk + embed Markdown sources
-- **Local-first** — no cloud, no cost, runs entirely on LanceDB + SQLite
-- **Memify worker** — periodic self-evolution (stub, full in PR #2)
+- **Full ECL pipeline** — Markdown → chunk → cognify (graph extract + LLM summarize) → load to all stores
+- **Multi-episodic + temporal recall** — filter by session, conversation ID, timestamp range via LanceDB `.where()`
+- **Semantic/procedural extraction** — chunk + embed + LLM graph extraction
+- **Three storage layers** — LanceDB (vector), Kuzu (graph), SQLite (provenance)
+- **Functional Memify worker** — nightly self-evolution cycle (prune/strengthen/derive)
+- **Local-first** — no cloud, no cost
 
 ## Configuration
 
@@ -59,10 +60,10 @@ See [knowledge/strategic/omnimind-greenlight-manifesto-2026-05-15.md](https://gi
 
 | PR | What |
 |----|------|
-| #1 | ECL pipeline + multi-episodic recall + Memify stub |
-| #2 | Full Memify worker + Kuzu graph + compression + tests |
-| #3 | Cloud tier ($29-49/mo) + multi-agent shared memory |
-| #4 | Memory-as-Asset export + marketplace hooks |
+| #1 ✅ | ECL skeleton + multi-episodic recall + Memify stub |
+| #2 ✅ | Full ECL pipeline + Memify worker + Kuzu graph schema + tests |
+| #3 | Full Kuzu graph operations + compression + Product Hunt launch |
+| #4 | Cloud tier ($29-49/mo) + multi-agent shared memory |
 
 ## License
 
