@@ -1,0 +1,22 @@
+{
+  "id": "@openclaw/omni-mind",
+  "name": "OmniMind — Sovereign Memory Control Plane",
+  "version": "0.1.0",
+  "description": "Native ECL + Memify memory layer. Multi-episodic, semantic/procedural, temporal, self-evolving. 100% local-first (LanceDB + Kuzu + SQLite). Markdown-first sync.",
+  "author": "Apifeny Labs",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "slots": {
+    "memory": true
+  },
+  "provides": ["memory_search", "memory_add", "memory_recall", "memory_memify"],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "embeddingModel": { "type": "string", "default": "bge-m3" },
+      "llmProvider": { "type": "string", "default": "deepseek" },
+      "enableMemifyWorker": { "type": "boolean", "default": true },
+      "autoIndexMarkdown": { "type": "boolean", "default": true }
+    }
+  }
+}
