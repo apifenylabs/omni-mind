@@ -5,16 +5,19 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
-    "test": "vitest"
+    "test": "vitest",
+    "preinstall": "echo \"[OmniMind] Note: kuzu (native binary) will be installed as optional dep\""
   },
   "dependencies": {
     "@lancedb/lancedb": "^0.12.0",
-    "better-sqlite3": "^11.0.0",
-    "kuzu": "^0.9.0"
+    "better-sqlite3": "^11.0.0"
   },
   "devDependencies": {
     "typescript": "^5.5.0",
     "tsx": "^4.7.0",
     "vitest": "^2.0.0"
+  },
+  "optionalDependencies": {
+    "kuzu": "^0.9.0"
   }
 }

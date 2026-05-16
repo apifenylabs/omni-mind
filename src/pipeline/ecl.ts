@@ -35,7 +35,7 @@ export interface GraphRelation {
 }
 
 export class ECLPipeline {
-  private sqlite: Database.Database;
+  private sqlite: any;
   private lancedbConn: lancedb.Connection | null = null;
   private kuzuConn: any = null;
   private lancetables: string[] = [];
@@ -81,16 +81,15 @@ export class ECLPipeline {
         target_id TEXT NOT NULL,
         relation_type TEXT NOT NULL DEFAULT 'related',
         weight REAL DEFAULT 1.0,
-        timestamp TEXT NOT NULL DEFAULT (datetime('now')),
-        FOREIGN KEY (source_id) REFERENCES data_points(id),
-        FOREIGN KEY (target_id) REFERENCES data_points(id)
+        timestamp TEXT NOT NULL DEFAULT (datetime('now'))
       );
+      CREATE INDEX IF NOT EXISTS idx_graph_edges_source ON graph_edges(source_id);
+      CREATE INDEX IF NOT EXISTS idx_graph_edges_target ON graph_edges(target_id);
+      PRAGMA foreign_keys = OFF;
 
       CREATE INDEX IF NOT EXISTS idx_data_points_session ON data_points(session_id);
       CREATE INDEX IF NOT EXISTS idx_data_points_conv ON data_points(conv_id);
       CREATE INDEX IF NOT EXISTS idx_data_points_timestamp ON data_points(timestamp);
-      CREATE INDEX IF NOT EXISTS idx_graph_edges_source ON graph_edges(source_id);
-      CREATE INDEX IF NOT EXISTS idx_graph_edges_target ON graph_edges(target_id);
     `);
 
     // === LanceDB: vector store ===
@@ -117,7 +116,7 @@ export class ECLPipeline {
     try {
       this.kuzuConn = new kuzu.Database("kuzu_data");
       const conn = new kuzu.Connection(this.kuzuConn);
-      conn.execute(`
+      conn.querySync(`
         CREATE NODE TABLE IF NOT EXISTS MemoryNode (
           node_id STRING PRIMARY KEY,
           type STRING,
@@ -128,7 +127,7 @@ export class ECLPipeline {
           confidence DOUBLE
         )
       `);
-      conn.execute(`
+      conn.querySync(`
         CREATE REL TABLE IF NOT EXISTS RELATED_TO (
           FROM MemoryNode TO MemoryNode,
           relation_type STRING,
@@ -179,6 +178,25 @@ export class ECLPipeline {
     for (const p of paragraphs) {
       const trimmed = p.trim();
       if (!trimmed) continue;
+
+      // Hard split at 2000 chars per chunk, even within a paragraph
+      if (trimmed.length > 2000) {
+        // If we have accumulated content, flush it first
+        if (current) {
+          chunks.push({ id: `chunk-${Date.now()}-${index++}`, text: current.trim() });
+          current = "";
+        }
+        // Break long paragraph into sub-chunks
+        let remaining = trimmed;
+        while (remaining.length > 0) {
+          chunks.push({
+            id: `chunk-${Date.now()}-${index++}`,
+            text: remaining.slice(0, 2000).trim(),
+          });
+          remaining = remaining.slice(2000);
+        }
+        continue;
+      }
 
       if ((current.length + trimmed.length) > 2000) {
         if (current) {
@@ -272,7 +290,7 @@ export class ECLPipeline {
 
     // === LanceDB (vector) ===
     const table = await this.lancedbConn!.openTable("memories");
-    await table.add([
+    await (table as any).add([
       {
         id: chunk.id,
         text: `${summary}\n\n${chunk.text}`,
@@ -285,7 +303,7 @@ export class ECLPipeline {
       },
     ]);
 
-    // === Kuzu (graph) with prepared statements ===
+    // === Kuzu (graph) with querySync ===
     if (this.kuzuConn) {
       try {
         const conn = new kuzu.Connection(this.kuzuConn);
@@ -293,7 +311,7 @@ export class ECLPipeline {
         const escapedText = chunk.text.slice(0, 500).replace(/'/g, "''");
         const escapedSummary = summary.replace(/'/g, "''");
 
-        conn.execute(
+        conn.querySync(
           `MERGE (n:MemoryNode {node_id: '${chunk.id}'})
            SET n.type = '${chunkType}',
                n.text = '${escapedSummary}: ${escapedText}',
@@ -311,11 +329,11 @@ export class ECLPipeline {
             const weight = rel.weight ?? 1.0;
 
             // Ensure target node exists (as placeholder)
-            conn.execute(
+            conn.querySync(
               `MERGE (t:MemoryNode {node_id: '${targetId}'})
                SET t.text = 'auto-extracted: ${targetId}'`,
             );
-            conn.execute(
+            conn.querySync(
               `MATCH (a:MemoryNode {node_id: '${chunk.id}'})
                MATCH (b:MemoryNode {node_id: '${targetId}'})
                CREATE (a)-[r:RELATED_TO {relation_type: '${relType}', weight: ${weight}, timestamp: '${timestamp}'}]->(b)`,
@@ -384,7 +402,8 @@ export class ECLPipeline {
     if (query.timestampRange) {
       const { start, end } = query.timestampRange;
       if (start && end) {
-        predicates.push(`timestamp BETWEEN '${start}' AND '${end}'`);
+        // LanceDB doesn't support BETWEEN, use AND
+        predicates.push(`timestamp >= '${start}' AND timestamp <= '${end}'`);
       } else if (start) {
         predicates.push(`timestamp >= '${start}'`);
       } else if (end) {
@@ -403,12 +422,12 @@ export class ECLPipeline {
       try {
         const conn = new kuzu.Connection(this.kuzuConn);
         const ids = results.map((r: any) => `'${r.id}'`).join(",");
-        const graphResults = conn.execute(
+        const graphResults = conn.querySync(
           `MATCH (n:MemoryNode)-[r:RELATED_TO]->(m:MemoryNode)
            WHERE n.node_id IN [${ids}]
            RETURN n.node_id, m.node_id, r.relation_type, r.weight`,
         );
-        return { vector: results, graph: graphResults };
+        return { vector: results, graph: graphResults } as any;
       } catch {
         // Graph enrichment failed — return vector results only
       }
@@ -431,7 +450,7 @@ export class ECLPipeline {
     if (!this.kuzuConn) return [];
     try {
       const conn = new kuzu.Connection(this.kuzuConn);
-      const results = conn.execute(
+      const results = conn.querySync(
         `MATCH (n:MemoryNode {node_id: '${query.nodeId}'})-[r:RELATED_TO*1..${query.maxHops || 2}]-(m:MemoryNode)
          RETURN n, r, m`,
       );
