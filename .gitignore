@@ -7,3 +7,14 @@ omnimind.db
 .env.local
 .DS_Store
 *.tsbuildinfo
+
+# Kuzu database
+kuzu_data/
+
+# LanceDB
+lancedb_data/
+
+# SQLite
+omnimind.db
+
+# npm lockfile (pinned for install reproducibility)

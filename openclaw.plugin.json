@@ -1,8 +1,8 @@
 {
   "id": "@openclaw/omni-mind",
   "name": "OmniMind — Sovereign Memory Control Plane",
-  "version": "0.1.0",
-  "description": "Native ECL + Memify memory layer. Multi-episodic, semantic/procedural, temporal, self-evolving. 100% local-first (LanceDB + Kuzu + SQLite). Markdown-first sync.",
+  "version": "0.3.0",
+  "description": "Full ECL + Kuzu graph + xMemory compression. Multi-episodic, semantic/procedural, temporal, self-evolving. 100% local-first (LanceDB + Kuzu + SQLite). Markdown-first sync. MVP complete.",
   "author": "Apifeny Labs",
   "license": "MIT",
   "entry": "dist/index.js",

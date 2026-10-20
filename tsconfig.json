@@ -8,8 +8,15 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "declaration": true,
-    "sourceMap": true
+    "sourceMap": true,
+    "noEmit": false,
+    "paths": {
+      "openclaw/plugin-sdk/plugin-entry": [
+        "/home/captain/.npm-global/lib/node_modules/openclaw/dist/plugin-sdk/src/plugin-entry.d.ts"
+      ]
+    },
+    "baseUrl": "."
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "types/**/*"],
   "exclude": ["node_modules", "dist", "tests"]
 }
